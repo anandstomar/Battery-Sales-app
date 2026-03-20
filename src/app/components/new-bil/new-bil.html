@@ -1,0 +1,127 @@
+<div class="mb-8">
+  <h1 class="text-3xl font-extrabold tracking-tight text-on-surface">New Bill (POS)</h1>
+  <p class="text-on-surface-variant body-md">Generate industrial battery sales invoices with trade-in adjustments.</p>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+  
+  <div class="lg:col-span-8 space-y-8">
+    
+    <section class="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
+      <div class="flex items-center gap-2 mb-6">
+        <span class="material-symbols-outlined text-primary" data-icon="person">person</span>
+        <h2 class="text-lg font-bold">Customer Details</h2>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="space-y-1">
+          <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider">Customer Name</label>
+          <input [(ngModel)]="bill.customer" class="w-full px-4 py-3 bg-gray-50 border-none rounded-lg focus:ring-2 focus:ring-blue-500 transition-all" placeholder="Search or add customer" type="text"/>
+        </div>
+        <div class="space-y-1">
+          <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider">Contact Number</label>
+          <input [(ngModel)]="bill.contact" class="w-full px-4 py-3 bg-gray-50 border-none rounded-lg focus:ring-2 focus:ring-blue-500 transition-all" placeholder="+91 00000 00000" type="text"/>
+        </div>
+      </div>
+    </section>
+
+    <section class="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
+      <div class="flex items-center gap-2 mb-6">
+        <span class="material-symbols-outlined text-primary" data-icon="battery_charging_full">battery_charging_full</span>
+        <h2 class="text-lg font-bold">Battery Details</h2>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="space-y-1">
+          <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider">Brand/Model</label>
+          <select [(ngModel)]="bill.model" class="w-full px-4 py-3 bg-gray-50 border-none rounded-lg focus:ring-2 focus:ring-blue-500 transition-all">
+            <option>VoltMax Industrial X-200</option>
+            <option>FlowCell Pro 5000</option>
+            <option>Exide HeavyCharge</option>
+          </select>
+        </div>
+        <div class="space-y-1">
+          <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider">Serial No</label>
+          <input [(ngModel)]="bill.serialNo" class="w-full px-4 py-3 bg-gray-50 border-none rounded-lg focus:ring-2 focus:ring-blue-500 transition-all" placeholder="VF-SRL-XXXXX" type="text"/>
+        </div>
+        <div class="space-y-1">
+          <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider">Base Price (₹)</label>
+          <input [(ngModel)]="bill.basePrice" type="number" class="w-full px-4 py-3 bg-gray-50 border-none rounded-lg focus:ring-2 focus:ring-blue-500 transition-all font-bold text-blue-700"/>
+        </div>
+      </div>
+    </section>
+
+    <section class="bg-blue-50 border-2 border-dashed border-blue-200 rounded-xl p-6">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-blue-700" data-icon="recycling">recycling</span>
+          <h2 class="text-lg font-bold text-blue-800">Scrap Trade-in</h2>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-medium text-blue-600">Apply Trade-in?</span>
+          <input type="checkbox" [(ngModel)]="bill.applyTradeIn" class="w-5 h-5 text-blue-600 rounded focus:ring-blue-500">
+        </div>
+      </div>
+      
+      <div *ngIf="bill.applyTradeIn" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="space-y-1">
+          <label class="block text-xs font-semibold text-blue-700 uppercase tracking-wider">Old Battery Model</label>
+          <input [(ngModel)]="bill.scrapModel" class="w-full px-4 py-2 bg-white border-none rounded-lg focus:ring-1 focus:ring-blue-400" placeholder="e.g. Exide 150Ah" type="text"/>
+        </div>
+        <div class="space-y-1">
+          <label class="block text-xs font-semibold text-blue-700 uppercase tracking-wider">Valuation Discount (₹)</label>
+          <input [(ngModel)]="bill.scrapValuation" type="number" class="w-full px-4 py-2 bg-white border-none rounded-lg focus:ring-1 focus:ring-blue-400 font-bold text-green-600"/>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="lg:col-span-4 sticky top-24">
+    <div class="bg-white rounded-xl shadow-lg overflow-hidden border border-gray-100">
+      <div class="bg-blue-700 px-6 py-4">
+        <h2 class="text-white font-bold text-lg flex items-center gap-2">
+          <span class="material-symbols-outlined" data-icon="receipt_long">receipt_long</span> Billing Summary
+        </h2>
+      </div>
+      
+      <div class="p-6 space-y-4">
+        <div class="flex justify-between items-center py-2">
+          <span class="text-gray-600 font-medium">Subtotal</span>
+          <span class="font-bold">₹ {{ bill.basePrice | number:'1.2-2' }}</span>
+        </div>
+        
+        <div *ngIf="bill.applyTradeIn" class="flex justify-between items-center py-2 text-green-600">
+          <span class="font-medium flex items-center gap-1">
+            <span class="material-symbols-outlined text-sm" data-icon="eco">eco</span> Scrap Discount
+          </span>
+          <span class="font-bold">- ₹ {{ bill.scrapValuation | number:'1.2-2' }}</span>
+        </div>
+        
+        <div class="h-px bg-gray-100 my-2"></div>
+        
+        <div class="space-y-2">
+          <div class="flex justify-between items-center text-sm text-gray-500">
+            <span>CGST (9%)</span>
+            <span>₹ {{ cgst | number:'1.2-2' }}</span>
+          </div>
+          <div class="flex justify-between items-center text-sm text-gray-500">
+            <span>SGST (9%)</span>
+            <span>₹ {{ sgst | number:'1.2-2' }}</span>
+          </div>
+        </div>
+        
+        <div class="mt-6 pt-6 border-t border-gray-200">
+          <div class="flex justify-between items-end">
+            <span class="text-gray-500 font-bold text-sm uppercase tracking-widest">Grand Total</span>
+            <span class="text-3xl font-black text-blue-700 tracking-tighter">₹ {{ grandTotal | number:'1.2-2' }}</span>
+          </div>
+        </div>
+        
+        <div class="mt-8">
+          <button (click)="saveBill()" [disabled]="isSaving" class="w-full bg-blue-700 hover:bg-blue-800 text-white py-4 rounded-xl font-bold flex items-center justify-center gap-2 transition-all transform active:scale-95 shadow-md disabled:bg-gray-400">
+            <span class="material-symbols-outlined" data-icon="print">print</span>
+            {{ isSaving ? 'Saving to System...' : 'Save & Print Bill' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
