@@ -40,7 +40,8 @@ export class SalesHistoryComponent implements OnInit {
     basePrice: null as number | null,
     applyTradeIn: false,
     scrapValuation: null as number | null,
-    isInterState: false
+    isInterState: false,
+    amountPaid: null as number | null
   };
 
   constructor(private sheetsService: GoogleSheetsService) { }
@@ -255,28 +256,6 @@ Your warranty is valid from today's date. Keep this digital receipt safe.`;
     window.open(`https://wa.me/${phone}?text=${encodedMessage}`, '_blank');
   }
 
-  // --- EDIT MODAL FUNCTIONS ---
-
-  // editTransaction(sale: any) {
-  //   // Create a copy of the sale so we don't accidentally edit the table until we hit save
-  //   this.editingSale = { ...sale };
-  // }
-
-  // cancelEdit() {
-  //   this.editingSale = null;
-  // }
-
-  // // Live calculator for the Edit Modal
-  // get editGrandTotal(): number {
-  //   if (!this.editingSale) return 0;
-  //   // Safely handle spacing quirks in Google Sheets headers
-  //   const base = Number(this.editingSale['Base Price'] || this.editingSale.BasePrice || 0);
-  //   const scrap = Number(this.editingSale.ScrapValuation || this.editingSale.scrapValuation || 0);
-
-  //   const taxable = base - scrap;
-  //   const gst = taxable * 0.18; // 9% CGST + 9% SGST
-  //   return taxable + gst;
-  // }
 
 saveEdit() {
     // 1. Calculate taxes for the edited item
@@ -308,15 +287,14 @@ saveEdit() {
       serialNo: this.editingSale.SerialNo,
       basePrice: base,
       scrapValuation: scrap,
-      
-      // --> Add the recalculated tax columns here <--
       IsInterState: isInter ? 'Yes' : 'No',
       CGST: cgstVal,
       SGST: sgstVal,
       IGST: igstVal,
       TotalTax: totalTaxAmount,
-      
-      grandTotal: this.editGrandTotal
+      grandTotal: this.editGrandTotal,
+      AmountPaid: Number(this.editingSale.AmountPaid || 0), 
+      BalanceDue: this.editGrandTotal - Number(this.editingSale.AmountPaid || 0)
     };
 
     this.editingSale = null; // Close the modal instantly
@@ -360,15 +338,6 @@ get editGrandTotal(): number {
   closeGenerateInvoice() {
     this.invoiceModal.nativeElement.close();
   }
-
-  // Live calculator for the New Invoice modal
-  // get newGrandTotal(): number {
-  //   const base = Number(this.newBill.basePrice || 0);
-  //   const scrap = Number(this.newBill.applyTradeIn ? (this.newBill.scrapValuation || 0) : 0);
-  //   const taxable = base - scrap;
-  //   const gst = taxable * 0.18; // 9% CGST + 9% SGST
-  //   return taxable + gst;
-  // }
 
   getScrapCount(): number {
     return this.filteredSales.filter(sale =>
@@ -429,7 +398,9 @@ get editGrandTotal(): number {
       SGST: sgstVal,
       IGST: igstVal,
       TotalTax: totalTaxAmount,
-      grandTotal: this.newGrandTotal
+      grandTotal: this.newGrandTotal,
+      AmountPaid: Number(this.newBill.amountPaid || 0),
+      BalanceDue: this.newGrandTotal - Number(this.newBill.amountPaid || 0)
     };
 
     this.sheetsService.saveBill(billData).subscribe({
@@ -448,7 +419,102 @@ get editGrandTotal(): number {
     });
   }
 
-  // --- EDIT MODAL FUNCTIONS ---
+  // --- PDF GENERATOR ---
+  generatePDF(sale: any) {
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) {
+      alert('Please allow pop-ups to generate PDFs.');
+      return;
+    }
+
+    const dateStr = new Date(sale.Date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+    const balance = Number(sale.BalanceDue || 0);
+    const statusBadge = balance <= 0 
+      ? '<span style="background:#dcfce7; color:#166534; padding:4px 8px; border-radius:4px; font-weight:bold;">PAID IN FULL</span>'
+      : `<span style="background:#fee2e2; color:#991b1b; padding:4px 8px; border-radius:4px; font-weight:bold;">DUE: ₹${balance.toFixed(2)}</span>`;
+
+    const htmlContent = `
+      <html>
+        <head>
+          <title>Invoice - ${sale.Customer}</title>
+          <style>
+            body { font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; color: #333; margin: 0; padding: 40px; }
+            .invoice-box { max-width: 800px; margin: auto; border: 1px solid #eee; padding: 30px; border-radius: 8px; }
+            .header { display: flex; justify-content: space-between; border-bottom: 2px solid #000; padding-bottom: 20px; margin-bottom: 20px; }
+            .header h1 { margin: 0; color: #2563eb; }
+            .details { display: flex; justify-content: space-between; margin-bottom: 30px; line-height: 1.6; }
+            table { w-full; width: 100%; border-collapse: collapse; margin-bottom: 30px; }
+            th, td { text-align: left; padding: 12px; border-bottom: 1px solid #ddd; }
+            th { background-color: #f8fafc; }
+            .totals { width: 50%; float: right; }
+            .totals-row { display: flex; justify-content: space-between; padding: 8px 0; }
+            .totals-row.bold { font-weight: bold; font-size: 1.2em; border-top: 2px solid #333; padding-top: 12px; }
+            .footer { clear: both; margin-top: 50px; text-align: center; color: #777; font-size: 0.9em; border-top: 1px solid #eee; padding-top: 20px; }
+          </style>
+        </head>
+        <body>
+          <div class="invoice-box">
+            <div class="header">
+              <div>
+                <h1>TAX INVOICE</h1>
+                <p><strong>Raju Battery Hub</strong><br>123 Power Street, Sector 4<br>GSTIN: 22AAAAA0000A1Z5</p>
+              </div>
+              <div style="text-align: right;">
+                <p><strong>Invoice Date:</strong> ${dateStr}</p>
+                <p><strong>Serial No:</strong> ${sale.SerialNo || 'N/A'}</p>
+                <div style="margin-top:10px;">${statusBadge}</div>
+              </div>
+            </div>
+            
+            <div class="details">
+              <div>
+                <strong>Billed To:</strong><br>
+                ${sale.Customer}<br>
+                Phone: ${sale.Contact || 'N/A'}
+              </div>
+            </div>
+
+            <table>
+              <thead>
+                <tr>
+                  <th>Item Description</th>
+                  <th>Quantity</th>
+                  <th style="text-align:right;">Base Price</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>${sale.Model}</td>
+                  <td>1</td>
+                  <td style="text-align:right;">₹${Number(sale.BasePrice || 0).toFixed(2)}</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <div class="totals">
+              <div class="totals-row"><span>Subtotal:</span> <span>₹${Number(sale.BasePrice || 0).toFixed(2)}</span></div>
+              <div class="totals-row" style="color:#166534;"><span>Scrap Discount:</span> <span>- ₹${Number(sale.ScrapValuation || 0).toFixed(2)}</span></div>
+              <div class="totals-row"><span>Taxes (GST 18%):</span> <span>₹${Number(sale.TotalTax || 0).toFixed(2)}</span></div>
+              <div class="totals-row bold"><span>Grand Total:</span> <span>₹${Number(sale.GrandTotal || 0).toFixed(2)}</span></div>
+              <div class="totals-row"><span>Amount Paid:</span> <span>₹${Number(sale.AmountPaid || 0).toFixed(2)}</span></div>
+              <div class="totals-row" style="color:#b91c1c; font-weight:bold;"><span>Balance Due:</span> <span>₹${balance.toFixed(2)}</span></div>
+            </div>
+
+            <div class="footer">
+              Thank you for your business!<br>
+              Warranty valid from the date of purchase.
+            </div>
+          </div>
+          <script>
+            window.onload = function() { window.print(); }
+          </script>
+        </body>
+      </html>
+    `;
+
+    printWindow.document.write(htmlContent);
+    printWindow.document.close();
+  }
 
   editTransaction(sale: any) {
     // 1. Set the data (this triggers the *ngIf to render the dialog)
