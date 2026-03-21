@@ -528,6 +528,47 @@ get editGrandTotal(): number {
     }, 0);
   }
 
+  // --- QUICK SETTLE BALANCE ---
+  markAsPaid(sale: any) {
+    // 1. Show the loading spinner so the user knows it's working
+    this.isLoading = true;
+    
+    // 2. Package the exact format your Google Script expects for an update
+    const updatedData = {
+      Date: sale.Date,
+      customer: sale.Customer,
+      contact: sale.Contact,
+      model: sale.Model,
+      serialNo: sale.SerialNo,
+      basePrice: sale.BasePrice,
+      scrapValuation: sale.ScrapValuation,
+      IsInterState: sale.IsInterState,
+      CGST: sale.CGST,
+      SGST: sale.SGST,
+      IGST: sale.IGST,
+      TotalTax: sale.TotalTax,
+      grandTotal: sale.GrandTotal,
+      
+      // --> The Magic Part: Set Paid to Total, and Due to 0
+      AmountPaid: sale.GrandTotal, 
+      BalanceDue: 0                
+    };
+
+    // 3. Send to Google Sheets and refresh the table
+    this.sheetsService.updateBill(updatedData).subscribe({
+      next: () => {
+        this.sheetsService.fetchSalesHistory().subscribe(() => {
+          this.isLoading = false; // Turn off spinner when done
+        });
+      },
+      error: (err) => {
+        console.error(err);
+        this.isLoading = false;
+        alert('Failed to update payment status.');
+      }
+    });
+  }
+
   cancelEdit() {
     // 1. Close the native dialog
     if (this.editModal) {

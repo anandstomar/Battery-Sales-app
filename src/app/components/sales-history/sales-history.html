@@ -185,6 +185,11 @@
                   class="w-full px-4 py-2.5 text-xs sm:text-sm font-semibold text-blue-700 hover:bg-blue-50 flex items-center gap-3 transition-colors">
                   <span class="material-symbols-outlined text-[18px] sm:text-[20px]">picture_as_pdf</span> Download PDF
                 </button>
+
+                <button *ngIf="(sale.BalanceDue || 0) > 0" (click)="markAsPaid(sale); closeMenu(); $event.stopPropagation()"
+                class="w-full px-4 py-2.5 text-xs sm:text-sm font-semibold text-green-700 hover:bg-green-50 flex items-center gap-3 transition-colors border-b border-gray-100">
+                <span class="material-symbols-outlined text-[18px] sm:text-[20px]">task_alt</span> Settle Full Balance
+              </button>
               </div>
             </td>
 
