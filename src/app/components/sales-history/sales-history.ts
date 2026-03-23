@@ -257,58 +257,58 @@ Your warranty is valid from today's date. Keep this digital receipt safe.`;
   }
 
 
-saveEdit() {
-    // 1. Calculate taxes for the edited item
-    const base = Number(this.editingSale['Base Price'] || this.editingSale.BasePrice || 0);
-    const scrap = Number(this.editingSale.ScrapValuation || this.editingSale.scrapValuation || 0);
-    const taxableValue = base - scrap;
-    const totalTaxAmount = taxableValue * 0.18;
+// saveEdit() {
+//     // 1. Calculate taxes for the edited item
+//     const base = Number(this.editingSale['Base Price'] || this.editingSale.BasePrice || 0);
+//     const scrap = Number(this.editingSale.ScrapValuation || this.editingSale.scrapValuation || 0);
+//     const taxableValue = base - scrap;
+//     const totalTaxAmount = taxableValue * 0.18;
 
-    // 2. Check if the existing record was Inter-state (Defaults to 'No' if undefined)
-    const isInter = this.editingSale.IsInterState === 'Yes';
+//     // 2. Check if the existing record was Inter-state (Defaults to 'No' if undefined)
+//     const isInter = this.editingSale.IsInterState === 'Yes';
 
-    let cgstVal = 0;
-    let sgstVal = 0;
-    let igstVal = 0;
+//     let cgstVal = 0;
+//     let sgstVal = 0;
+//     let igstVal = 0;
 
-    if (isInter) {
-      igstVal = totalTaxAmount;
-    } else {
-      cgstVal = totalTaxAmount / 2;
-      sgstVal = totalTaxAmount / 2;
-    }
+//     if (isInter) {
+//       igstVal = totalTaxAmount;
+//     } else {
+//       cgstVal = totalTaxAmount / 2;
+//       sgstVal = totalTaxAmount / 2;
+//     }
 
-    // 3. Package the data FIRST (matching the 12 columns Apps Script expects)
-    const updatedData = {
-      Date: this.editingSale.Date,
-      customer: this.editingSale.Customer,
-      contact: this.editingSale.Contact,
-      model: this.editingSale.Model,
-      serialNo: this.editingSale.SerialNo,
-      basePrice: base,
-      scrapValuation: scrap,
-      IsInterState: isInter ? 'Yes' : 'No',
-      CGST: cgstVal,
-      SGST: sgstVal,
-      IGST: igstVal,
-      TotalTax: totalTaxAmount,
-      grandTotal: this.editGrandTotal,
-      AmountPaid: Number(this.editingSale.AmountPaid || 0), 
-      BalanceDue: this.editGrandTotal - Number(this.editingSale.AmountPaid || 0)
-    };
+//     // 3. Package the data FIRST (matching the 12 columns Apps Script expects)
+//     const updatedData = {
+//       Date: this.editingSale.Date,
+//       customer: this.editingSale.Customer,
+//       contact: this.editingSale.Contact,
+//       model: this.editingSale.Model,
+//       serialNo: this.editingSale.SerialNo,
+//       basePrice: base,
+//       scrapValuation: scrap,
+//       IsInterState: isInter ? 'Yes' : 'No',
+//       CGST: cgstVal,
+//       SGST: sgstVal,
+//       IGST: igstVal,
+//       TotalTax: totalTaxAmount,
+//       grandTotal: this.editGrandTotal,
+//       AmountPaid: Number(this.editingSale.AmountPaid || 0), 
+//       BalanceDue: this.editGrandTotal - Number(this.editingSale.AmountPaid || 0)
+//     };
 
-    this.editingSale = null; // Close the modal instantly
+//     this.editingSale = null; // Close the modal instantly
 
-    // 4. Send it to Google in the background without making the user wait
-    this.sheetsService.updateBill(updatedData).subscribe({
-      next: () => {
-        this.sheetsService.fetchSalesHistory().subscribe();
-      },
-      error: (err) => {
-        console.warn('Background sync note (safe to ignore if data saved):', err);
-      }
-    });
-  }
+//     // 4. Send it to Google in the background without making the user wait
+//     this.sheetsService.updateBill(updatedData).subscribe({
+//       next: () => {
+//         this.sheetsService.fetchSalesHistory().subscribe();
+//       },
+//       error: (err) => {
+//         console.warn('Background sync note (safe to ignore if data saved):', err);
+//       }
+//     });
+//   }
 
   // --- EDIT MODAL CALCULATIONS ---
 
@@ -362,62 +362,62 @@ get editGrandTotal(): number {
     return this.getTaxableValue() + this.getTaxAmount();
   }
 
-  saveNewInvoice() {
-    this.isLoading = true;
+  // saveNewInvoice() {
+  //   this.isLoading = true;
 
-    const base = this.newBill.basePrice || 0;
-    const scrap = this.newBill.applyTradeIn ? (this.newBill.scrapValuation || 0) : 0;
-    const taxableValue = base - scrap;
+  //   const base = this.newBill.basePrice || 0;
+  //   const scrap = this.newBill.applyTradeIn ? (this.newBill.scrapValuation || 0) : 0;
+  //   const taxableValue = base - scrap;
 
-    // 2. Calculate the Total Tax (18%)
-    const totalTaxAmount = taxableValue * 0.18;
+  //   // 2. Calculate the Total Tax (18%)
+  //   const totalTaxAmount = taxableValue * 0.18;
 
-    // 3. Separate into CGST/SGST or IGST based on the toggle
-    let cgstVal = 0;
-    let sgstVal = 0;
-    let igstVal = 0;
+  //   // 3. Separate into CGST/SGST or IGST based on the toggle
+  //   let cgstVal = 0;
+  //   let sgstVal = 0;
+  //   let igstVal = 0;
 
-    if (this.newBill.isInterState) {
-      igstVal = totalTaxAmount;         // 18% IGST
-    } else {
-      cgstVal = totalTaxAmount / 2;     // 9% CGST
-      sgstVal = totalTaxAmount / 2;     // 9% SGST
-    }
+  //   if (this.newBill.isInterState) {
+  //     igstVal = totalTaxAmount;         // 18% IGST
+  //   } else {
+  //     cgstVal = totalTaxAmount / 2;     // 9% CGST
+  //     sgstVal = totalTaxAmount / 2;     // 9% SGST
+  //   }
 
-    const billData = {
-      customer: this.newBill.customer,
-      contact: this.newBill.contact,
-      model: this.newBill.model,
-      serialNo: this.newBill.serialNo,
-      basePrice: Number(this.newBill.basePrice || 0),
-      applyTradeIn: this.newBill.applyTradeIn ? 'Yes' : 'No',
-      scrapModel: 'N/A', // Auto-filled for quick POS
-      scrapValuation: Number(this.newBill.applyTradeIn ? (this.newBill.scrapValuation || 0) : 0),
-      IsInterState: this.newBill.isInterState ? 'Yes' : 'No',
-      CGST: cgstVal,
-      SGST: sgstVal,
-      IGST: igstVal,
-      TotalTax: totalTaxAmount,
-      grandTotal: this.newGrandTotal,
-      AmountPaid: Number(this.newBill.amountPaid || 0),
-      BalanceDue: this.newGrandTotal - Number(this.newBill.amountPaid || 0)
-    };
+  //   const billData = {
+  //     customer: this.newBill.customer,
+  //     contact: this.newBill.contact,
+  //     model: this.newBill.model,
+  //     serialNo: this.newBill.serialNo,
+  //     basePrice: Number(this.newBill.basePrice || 0),
+  //     applyTradeIn: this.newBill.applyTradeIn ? 'Yes' : 'No',
+  //     scrapModel: 'N/A', // Auto-filled for quick POS
+  //     scrapValuation: Number(this.newBill.applyTradeIn ? (this.newBill.scrapValuation || 0) : 0),
+  //     IsInterState: this.newBill.isInterState ? 'Yes' : 'No',
+  //     CGST: cgstVal,
+  //     SGST: sgstVal,
+  //     IGST: igstVal,
+  //     TotalTax: totalTaxAmount,
+  //     grandTotal: this.newGrandTotal,
+  //     AmountPaid: Number(this.newBill.amountPaid || 0),
+  //     BalanceDue: this.newGrandTotal - Number(this.newBill.amountPaid || 0)
+  //   };
 
-    this.sheetsService.saveBill(billData).subscribe({
-      next: () => {
-        this.isLoading = false;
-        this.closeGenerateInvoice();
+  //   this.sheetsService.saveBill(billData).subscribe({
+  //     next: () => {
+  //       this.isLoading = false;
+  //       this.closeGenerateInvoice();
 
-        // Refresh table in background to grab the new row we just created
-        this.sheetsService.fetchSalesHistory().subscribe();
-      },
-      error: (err) => {
-        console.error(err);
-        alert('Failed to save invoice.');
-        this.isLoading = false;
-      }
-    });
-  }
+  //       // Refresh table in background to grab the new row we just created
+  //       this.sheetsService.fetchSalesHistory().subscribe();
+  //     },
+  //     error: (err) => {
+  //       console.error(err);
+  //       alert('Failed to save invoice.');
+  //       this.isLoading = false;
+  //     }
+  //   });
+  // }
 
   // --- PDF GENERATOR ---
   generatePDF(sale: any) {
@@ -528,46 +528,46 @@ get editGrandTotal(): number {
     }, 0);
   }
 
-  // --- QUICK SETTLE BALANCE ---
-  markAsPaid(sale: any) {
-    // 1. Show the loading spinner so the user knows it's working
-    this.isLoading = true;
+  // // --- QUICK SETTLE BALANCE ---
+  // markAsPaid(sale: any) {
+  //   // 1. Show the loading spinner so the user knows it's working
+  //   this.isLoading = true;
     
-    // 2. Package the exact format your Google Script expects for an update
-    const updatedData = {
-      Date: sale.Date,
-      customer: sale.Customer,
-      contact: sale.Contact,
-      model: sale.Model,
-      serialNo: sale.SerialNo,
-      basePrice: sale.BasePrice,
-      scrapValuation: sale.ScrapValuation,
-      IsInterState: sale.IsInterState,
-      CGST: sale.CGST,
-      SGST: sale.SGST,
-      IGST: sale.IGST,
-      TotalTax: sale.TotalTax,
-      grandTotal: sale.GrandTotal,
+  //   // 2. Package the exact format your Google Script expects for an update
+  //   const updatedData = {
+  //     Date: sale.Date,
+  //     customer: sale.Customer,
+  //     contact: sale.Contact,
+  //     model: sale.Model,
+  //     serialNo: sale.SerialNo,
+  //     basePrice: sale.BasePrice,
+  //     scrapValuation: sale.ScrapValuation,
+  //     IsInterState: sale.IsInterState,
+  //     CGST: sale.CGST,
+  //     SGST: sale.SGST,
+  //     IGST: sale.IGST,
+  //     TotalTax: sale.TotalTax,
+  //     grandTotal: sale.GrandTotal,
       
-      // --> The Magic Part: Set Paid to Total, and Due to 0
-      AmountPaid: sale.GrandTotal, 
-      BalanceDue: 0                
-    };
+  //     // --> The Magic Part: Set Paid to Total, and Due to 0
+  //     AmountPaid: sale.GrandTotal, 
+  //     BalanceDue: 0                
+  //   };
 
-    // 3. Send to Google Sheets and refresh the table
-    this.sheetsService.updateBill(updatedData).subscribe({
-      next: () => {
-        this.sheetsService.fetchSalesHistory().subscribe(() => {
-          this.isLoading = false; // Turn off spinner when done
-        });
-      },
-      error: (err) => {
-        console.error(err);
-        this.isLoading = false;
-        alert('Failed to update payment status.');
-      }
-    });
-  }
+  //   // 3. Send to Google Sheets and refresh the table
+  //   this.sheetsService.updateBill(updatedData).subscribe({
+  //     next: () => {
+  //       this.sheetsService.fetchSalesHistory().subscribe(() => {
+  //         this.isLoading = false; // Turn off spinner when done
+  //       });
+  //     },
+  //     error: (err) => {
+  //       console.error(err);
+  //       this.isLoading = false;
+  //       alert('Failed to update payment status.');
+  //     }
+  //   });
+  // }
 
   cancelEdit() {
     // 1. Close the native dialog
@@ -580,5 +580,142 @@ get editGrandTotal(): number {
       this.editingSale = null;
     }, 150); 
   }
+
+ saveNewInvoice() {
+    // We don't need this.isLoading = true anymore because it happens instantly!
+
+    const base = this.newBill.basePrice || 0;
+    const scrap = this.newBill.applyTradeIn ? (this.newBill.scrapValuation || 0) : 0;
+    const taxableValue = base - scrap;
+    const totalTaxAmount = taxableValue * 0.18;
+
+    let cgstVal = 0; let sgstVal = 0; let igstVal = 0;
+    if (this.newBill.isInterState) {
+      igstVal = totalTaxAmount;
+    } else {
+      cgstVal = totalTaxAmount / 2;
+      sgstVal = totalTaxAmount / 2;
+    }
+
+    const billData = {
+      Date: new Date().toISOString(), // Add Date so it has a unique ID locally
+      customer: this.newBill.customer,
+      contact: this.newBill.contact,
+      model: this.newBill.model,
+      serialNo: this.newBill.serialNo,
+      basePrice: base,
+      scrapValuation: scrap,
+      grandTotal: this.newGrandTotal,
+
+      // 2. Uppercase keys (For your local HTML table to display instantly)
+      Customer: this.newBill.customer,
+      Contact: this.newBill.contact,
+      Model: this.newBill.model,
+      SerialNo: this.newBill.serialNo,
+      BasePrice: base,
+      ScrapValuation: scrap,
+      GrandTotal: this.newGrandTotal,
+
+      // 3. Tax and Payment fields
+      IsInterState: this.newBill.isInterState ? 'Yes' : 'No',
+      CGST: cgstVal,
+      SGST: sgstVal,
+      IGST: igstVal,
+      TotalTax: totalTaxAmount,
+      AmountPaid: Number(this.newBill.amountPaid || 0),
+      BalanceDue: this.newGrandTotal - Number(this.newBill.amountPaid || 0)
+    };
+
+    // --- OPTIMISTIC UPDATE: DO THIS FIRST ---
+    // 1. Add the new bill to the very top of our local table instantly
+    this.sales = [billData, ...this.sales]; 
+    this.filterData(); // Refresh the visible table
+    
+    // 2. Close the modal instantly
+    this.closeGenerateInvoice();
+
+    // --- BACKGROUND SYNC: DO THIS SECOND ---
+    // 3. Send to Google Sheets silently in the background
+    this.sheetsService.saveBill(billData).subscribe({
+      next: () => {
+        console.log('Successfully synced new invoice to Google Sheets.');
+      },
+      error: (err) => {
+        console.error('Background Sync Error:', err);
+        alert('Warning: Invoice created locally but failed to sync to Google Sheets. Check your internet connection.');
+      }
+    });
+ }
+
+
+  saveEdit() {
+    const base = Number(this.editingSale['Base Price'] || this.editingSale.BasePrice || 0);
+    const scrap = Number(this.editingSale.ScrapValuation || this.editingSale.scrapValuation || 0);
+    const taxableValue = base - scrap;
+    const totalTaxAmount = taxableValue * 0.18;
+    const isInter = this.editingSale.IsInterState === 'Yes';
+
+    let cgstVal = 0; let sgstVal = 0; let igstVal = 0;
+    if (isInter) { igstVal = totalTaxAmount; } 
+    else { cgstVal = totalTaxAmount / 2; sgstVal = totalTaxAmount / 2; }
+
+    const updatedData = {
+      Date: this.editingSale.Date,
+      Customer: this.editingSale.Customer,
+      Contact: this.editingSale.Contact,
+      Model: this.editingSale.Model,
+      SerialNo: this.editingSale.SerialNo,
+      BasePrice: base,
+      ScrapValuation: scrap,
+      IsInterState: isInter ? 'Yes' : 'No',
+      CGST: cgstVal, SGST: sgstVal, IGST: igstVal,
+      TotalTax: totalTaxAmount,
+      GrandTotal: this.editGrandTotal,
+      AmountPaid: Number(this.editingSale.AmountPaid || 0),
+      BalanceDue: this.editGrandTotal - Number(this.editingSale.AmountPaid || 0)
+    };
+
+    // --- OPTIMISTIC UPDATE ---
+    // 1. Find the exact row in our local data and update it instantly
+    const index = this.sales.findIndex(s => s.Date === updatedData.Date);
+    if (index !== -1) {
+      this.sales[index] = updatedData;
+      this.filterData(); // Refresh visible table
+    }
+
+    // 2. Close modal instantly
+    if (this.editModal) { this.editModal.nativeElement.close(); }
+    setTimeout(() => { this.editingSale = null; }, 150);
+
+    // --- BACKGROUND SYNC ---
+    // 3. Send update to Google Sheets silently
+    this.sheetsService.updateBill(updatedData).subscribe({
+      next: () => console.log('Edit synced to Google Sheets.'),
+      error: (err) => console.error('Sync error:', err)
+    });
+  }
+
+
+  markAsPaid(sale: any) {
+    // --- OPTIMISTIC UPDATE ---
+    // 1. Find the local record and update the math instantly
+    const index = this.sales.findIndex(s => s.Date === sale.Date);
+    if (index !== -1) {
+      this.sales[index].AmountPaid = this.sales[index].GrandTotal;
+      this.sales[index].BalanceDue = 0;
+      this.filterData(); // The red "Due" badge will instantly turn green!
+    }
+
+    // --- BACKGROUND SYNC ---
+    // 2. Package the updated row and send it silently
+    const updatedData = { ...this.sales[index] }; 
+    
+    this.sheetsService.updateBill(updatedData).subscribe({
+      next: () => console.log('Payment status synced to Google Sheets.'),
+      error: (err) => console.error('Sync error:', err)
+    });
+  }
 }
+
+
 
